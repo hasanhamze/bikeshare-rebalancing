@@ -1,0 +1,47 @@
+resources:
+  jobs:
+    crew_list:
+      name: bikeshare-crew-list
+      max_concurrent_runs: 1
+      schedule: # just before each rush hour
+        quartz_cron_expression: "0 10 7,16 * * ?"
+        timezone_id: America/Toronto
+      tasks:
+        - task_key: refresh_tables
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.bikeshare.id}
+        - task_key: rank_stations
+          depends_on:
+            - task_key: refresh_tables
+          spark_python_task:
+            python_file: ../src/jobs/score.py
+            parameters:
+              - --catalog=${var.catalog}
+              - --schema=${var.schema}
+              - --src=${workspace.file_path}/src
+          environment_key: ml
+      environments: &ml
+        - environment_key: ml
+          spec:
+            environment_version: "4"
+            dependencies:
+              - mlflow>=3.0
+              - scikit-learn>=1.5
+
+    train:
+      name: bikeshare-train
+      max_concurrent_runs: 1
+      schedule: # Sunday night
+        quartz_cron_expression: "0 40 21 ? * SUN"
+        timezone_id: America/Toronto
+      tasks:
+        - task_key: train
+          spark_python_task:
+            python_file: ../src/jobs/train.py
+            parameters:
+              - --catalog=${var.catalog}
+              - --schema=${var.schema}
+              - --src=${workspace.file_path}/src
+              - --experiment=/Users/${workspace.current_user.userName}/bikeshare-${bundle.target}
+          environment_key: ml
+      environments: *ml

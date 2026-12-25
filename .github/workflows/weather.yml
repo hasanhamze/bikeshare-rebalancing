@@ -1,0 +1,20 @@
+name: Fetch weather
+on:
+  schedule:
+    - cron: "41 9,18 * * *" # UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      RAW: dbfs:/Volumes/${{ vars.CATALOG || 'workspace' }}/bikeshare/raw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: python3 scripts/fetch_weather.py --out data/weather
+      - run: databricks fs cp data/weather "$RAW/weather" --recursive --overwrite

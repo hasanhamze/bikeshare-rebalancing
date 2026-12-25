@@ -1,0 +1,22 @@
+name: Collect station snapshots
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *" # off the hour, when GitHub's queue is shorter
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      RAW: dbfs:/Volumes/${{ vars.CATALOG || 'workspace' }}/bikeshare/raw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: python3 scripts/collect_snapshots.py --out data/snapshots
+      - run: databricks fs cp data/snapshots "$RAW/snapshots" --recursive --overwrite

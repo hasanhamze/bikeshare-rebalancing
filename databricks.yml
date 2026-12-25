@@ -1,0 +1,26 @@
+bundle:
+  name: bikeshare-rebalancing
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the project
+    default: workspace
+  schema:
+    description: Schema for this target's tables
+
+targets:
+  dev: # your sandbox: schedules are paused and names get a dev prefix
+    mode: development
+    default: true
+    variables:
+      schema: bikeshare_dev
+
+  prod: # deployed from GitHub
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: bikeshare

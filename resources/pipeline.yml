@@ -1,0 +1,14 @@
+resources:
+  pipelines:
+    bikeshare:
+      name: bikeshare-pipeline
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      serverless: true
+      root_path: ../src # makes `from bikeshare import ...` work
+      libraries:
+        - glob:
+            include: ../src/pipeline/**
+      configuration:
+        # Both targets read the same uploaded files
+        raw_path: /Volumes/${var.catalog}/bikeshare/raw
